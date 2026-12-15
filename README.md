@@ -235,12 +235,17 @@ order by [Successful Orders] desc
 **4. How many of each type of pizza was delivered?**
 
 ```sql
-select pizza_name,
-count(distinct co.order_id) as [Number of Pizza]
-from pizza_runner.vw_pizza_toppings_clean as pt
-inner join pizza_runner.vw_customer_orders_clean co
-on pt.pizza_id=co.pizza_id
-group by pizza_name
+SELECT
+pn.pizza_name,
+COUNT(*) AS [Number of Pizzas Delivered]
+FROM pizza_runner.vw_customer_orders_clean AS co
+INNER JOIN pizza_runner.vw_runner_orders_clean AS ro
+ON co.order_id = ro.order_id
+INNER JOIN pizza_runner.pizza_names AS pn
+ON co.pizza_id = pn.pizza_id
+WHERE ro.cancellation IS NULL
+GROUP BY pn.pizza_name
+ORDER BY [Number of Pizzas Delivered] DESC;
 ```
 
 

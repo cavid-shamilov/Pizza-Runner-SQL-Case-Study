@@ -248,10 +248,46 @@ GROUP BY pn.pizza_name
 ORDER BY [Number of Pizzas Delivered] DESC;
 ```
 
+**5. How many Vegetarian and Meatlovers were ordered by each customer?**
+
+```sql
+SELECT
+co.customer_id,
+pn.pizza_name,
+COUNT(*) AS [Number of Pizzas]
+FROM pizza_runner.vw_customer_orders_clean AS co
+INNER JOIN pizza_runner.pizza_names AS pn
+ON co.pizza_id = pn.pizza_id
+GROUP BY
+co.customer_id,
+pn.pizza_name
+ORDER BY
+co.customer_id,
+pn.pizza_name
+```
+
+**6. What was the maximum number of pizzas delivered in a single order?**
+
+```sql
+WITH Pizza_count AS
+(
+SELECT
+co.order_id,
+COUNT(*) AS Number_of_Pizza
+FROM pizza_runner.vw_customer_orders_clean AS co
+INNER JOIN pizza_runner.vw_runner_orders_clean AS ro
+ON co.order_id = ro.order_id
+WHERE ro.cancellation IS NULL
+GROUP BY co.order_id
+)
+SELECT
+MAX(Number_of_Pizza) AS [Max Number of Pizzas in a Single Order]
+FROM Pizza_count;
+```
 
 
-How many Vegetarian and Meatlovers were ordered by each customer?
-What was the maximum number of pizzas delivered in a single order?
+
+
 For each customer, how many delivered pizzas had at least 1 change and how many had no changes?
 How many pizzas were delivered that had both exclusions and extras?
 What was the total volume of pizzas ordered for each hour of the day?

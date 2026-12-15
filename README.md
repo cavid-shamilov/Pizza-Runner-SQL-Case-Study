@@ -1,2 +1,199 @@
-# Pizza-Runner-SQL-Case-Study
-1. Project Overview  This project is based on Danny Ma's Case Study #2: Pizza Runner from the 8 Week SQL Challenge.  Pizza Runner is a fictional pizza delivery business where customers place orders through an application and independent runners deliver the pizzas.
+# Pizza Runner — SQL Case Study
+
+## 1. Project Overview
+
+This project is based on Danny Ma's **Case Study #2: Pizza Runner** from the [8 Week SQL Challenge](https://8weeksqlchallenge.com/case-study-2/).
+
+Pizza Runner is a fictional pizza delivery business where customers place orders through an application and independent runners deliver the pizzas.
+
+The objective of this project is to analyze the business operations using SQL Server, transform raw data into analysis-ready datasets, and extract meaningful business insights to support data-driven decision-making.
+
+The analysis covers five key business areas:
+
+- **Pizza Metrics:** Analyzing order volumes, pizza types, and customer ordering patterns.
+- **Runner and Customer Experience:** Evaluating delivery performance, runner efficiency, and customer experience.
+- **Ingredient Optimisation:** Analyzing pizza ingredients, exclusions, extras, and recipe requirements.
+- **Pricing and Ratings:** Exploring revenue, pricing strategies, and customer ratings.
+- **Bonus Analysis:** Applying additional SQL techniques to explore the business data.
+
+### Tools & Technologies
+
+- **Database:** Microsoft SQL Server
+- **SQL Environment:** SQL Server Management Studio (SSMS)
+- **Language:** SQL (T-SQL)
+- **Version Control:** Git & GitHub
+
+### Project Objectives
+
+- Assess raw data quality and identify inconsistencies.
+- Clean and transform data using SQL Server.
+- Apply SQL techniques such as JOINs, CTEs, subqueries, aggregate functions, window functions, and string manipulation.
+- Analyze pizza orders, delivery operations, and customer behavior.
+- Translate query results into actionable business insights.
+
+---
+
+## 2. Dataset & Database Schema
+
+### Dataset Overview
+
+The project uses the six relational tables provided in the original Pizza Runner case study.
+
+| Table Name | Description | Records |
+|---|---|---:|
+| `runners` | Runner registration information. | 4 |
+| `customer_orders` | Customer orders, pizza selections, exclusions, and extras. | 14 |
+| `runner_orders` | Delivery assignments, pickup times, distances, durations, and cancellations. | 10 |
+| `pizza_names` | Pizza IDs and pizza names. | 2 |
+| `pizza_recipes` | Ingredient IDs associated with each pizza recipe. | 2 |
+| `pizza_toppings` | Topping IDs and topping names. | 12 |
+| **Total** | **6 tables** | **44** |
+
+### Database Schema
+
+The database consists of six tables connected through primary and foreign key relationships.
+
+**Main relationships:**
+
+- `customer_orders.order_id` → `runner_orders.order_id`
+- `customer_orders.pizza_id` → `pizza_names.pizza_id`
+- `pizza_recipes.pizza_id` → `pizza_names.pizza_id`
+- `pizza_recipes.toppings` → `pizza_toppings.topping_id` (through comma-separated ingredient IDs)
+- `runner_orders.runner_id` → `runners.runner_id`
+
+**Note:** The `pizza_recipes.toppings` column stores multiple topping IDs as comma-separated values. Therefore, it does not represent a conventional one-to-many foreign key relationship. The ingredient IDs were separated into individual rows during the data transformation process.
+
+### Database Design Considerations
+
+- The original tables were imported into the `pizza_runner` schema.
+- Raw source tables were preserved throughout the cleaning process.
+- Primary key relationships and data consistency were reviewed during the initial audit.
+- Analysis-ready datasets were created using SQL Server views rather than modifying the original tables.
+- The `customer_orders` table contains multiple pizza records per order, so `order_id` is not unique at the row level.
+
+### Clean Views
+
+Three additional views were created to support the analysis:
+
+| View Name | Description |
+|---|---|
+| `vw_customer_orders_clean` | Standardized customer order data. |
+| `vw_runner_orders_clean` | Cleaned and converted delivery information. |
+| `vw_pizza_toppings_clean` | Individual pizza topping records with descriptive names. |
+
+These views provide a consistent foundation for the business analysis while maintaining the integrity of the original dataset.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## Data Quality Assessment & Data Cleaning
+
+Before starting the business analysis, I performed a data quality assessment to identify inconsistencies, missing values, duplicate records, and formatting issues across the six source tables.
+
+The raw tables were preserved, and the cleaning process was implemented using SQL Server views to maintain data integrity and ensure reproducibility.
+
+### 1. Data Quality Issues Identified
+
+The initial audit revealed the following issues:
+
+| Issue | Table / Column | Observation |
+|---|---|---|
+| Duplicate records | `customer_orders` | One identical record appeared twice for Order 4, Customer 103, Pizza 1. |
+| Inconsistent NULL representations | `customer_orders.exclusions` | Empty strings and the text value `'null'` were used to represent missing values. |
+| Inconsistent NULL representations | `customer_orders.extras` | Empty strings, `'null'`, and actual SQL NULL values were present. |
+| Inconsistent NULL representations | `runner_orders` | Missing values were inconsistently represented using empty strings, `'null'`, and SQL NULL. |
+| Inconsistent distance formats | `runner_orders.distance` | Values included formats such as `10`, `10km`, `13.4km`, and `23.4 km`. |
+| Inconsistent duration formats | `runner_orders.duration` | Values included `15`, `15 minute`, `20 mins`, and `27 minutes`. |
+| Temporal inconsistency | `runners.registration_date` and `runner_orders.pickup_time` | All runner registration dates were in January 2021, while delivery pickup records were from January 2020. |
+| Unused runner | `runners` | Runner 4 had no associated delivery records. |
+
+### 2. Data Cleaning & Transformations
+
+The following transformations were implemented using SQL Server:
+
+**Customer Orders**
+- Standardized empty strings, `'null'`, and `'nan'` values to SQL NULL.
+- Applied `TRIM()` and `LOWER()` to standardize text values.
+- Preserved all 14 source records, including the duplicate record.
+
+**Runner Orders**
+- Converted `pickup_time` values into `DATETIME2`.
+- Removed `km` and whitespace from distance values and converted them into `DECIMAL(5,2)`.
+- Extracted numeric values from duration strings and converted them into `INT`.
+- Standardized missing values in the cancellation column to SQL NULL.
+- Preserved the original cancellation reasons.
+
+**Pizza Recipes**
+- Used `STRING_SPLIT()` to separate comma-separated topping IDs into individual rows.
+- Used `TRIM()` to remove unnecessary whitespace.
+- Converted topping IDs from text to integer values.
+- Joined pizza recipes with `pizza_names` and `pizza_toppings` to retrieve descriptive topping names.
+
+### 3. Anomalies Reviewed but Not Modified
+
+Two important anomalies were investigated and documented rather than automatically corrected.
+
+**Duplicate Customer Order**
+
+An identical record appeared twice:
+
+| order_id | customer_id | pizza_id | exclusions | extras | count |
+|---|---|---|---|---|---|
+| 4 | 103 | 1 | 4 | NULL | 2 |
+
+The record was retained because the dataset does not contain a unique order-line identifier to determine whether it represents an accidental duplicate or two identical pizzas ordered within the same transaction.
+
+Removing one record could incorrectly reduce the total number of pizzas ordered.
+
+**Runner Registration Date Inconsistency**
+
+| Runner ID | Registration Date | First Pickup | Last Pickup |
+|---|---|---|---|
+| 1 | 2021-01-01 | 2020-01-01 | 2020-01-11 |
+| 2 | 2021-01-03 | 2020-01-04 | 2020-01-10 |
+| 3 | 2021-01-08 | 2020-01-08 | 2020-01-08 |
+| 4 | 2021-01-15 | NULL | NULL |
+
+The delivery records predate the runners' registration dates by approximately one year.
+
+These dates were preserved because there was insufficient evidence to determine which dates were incorrect. Runner 4 also had no associated delivery records.
+
+### 4. SQL Views Created
+
+To preserve the original dataset, cleaned data was exposed through three SQL Server views:
+
+| View Name | Purpose |
+|---|---|
+| `vw_customer_orders_clean` | Standardized missing values in customer order records. |
+| `vw_runner_orders_clean` | Standardized pickup times, distances, durations, and cancellation values. |
+| `vw_pizza_toppings_clean` | Converted pizza topping lists into individual records and joined topping descriptions. |
+
+### 5. Validation Results
+
+After cleaning, the following checks were completed:
+
+| Validation | Expected Result | Status |
+|---|---:|---|
+| Customer order records | 14 rows | Passed |
+| Runner order records | 10 rows | Passed |
+| Non-NULL exclusions | 5 | Passed |
+| Non-NULL extras | 4 | Passed |
+| Valid pickup timestamps | 8 | Passed |
+| Valid distances | 8 | Passed |
+| Valid durations | 8 | Passed |
+| Cancellation records | 2 | Passed |
+| Meatlovers toppings | 8 | Passed |
+| Vegetarian toppings | 6 | Passed |
+| Total pizza topping records | 14 | Passed |
+
+**Conclusion:** The data quality assessment and cleaning process was completed successfully. The original source tables remained unchanged, while the cleaned views provided standardized and analysis-ready data for the upcoming business analysis.

@@ -209,12 +209,42 @@ After cleaning, the following checks were completed:
 
 **1. How many pizzas were ordered?**
 
+```sql
+select count(*)as [Number of Pizzas]
+from pizza_runner.vw_customer_orders_clean
+```
+
+**2. How many unique customer orders were made?**
+
+```sql
+select count(distinct order_id)as [Unique Orders]
+from pizza_runner.vw_customer_orders_clean
+```
+
+**3. How many successful orders were delivered by each runner?**
+
+```sql
+select runner_id,
+count(*) as [Successful Orders]
+from pizza_runner.vw_runner_orders_clean
+where cancellation is null
+group by runner_id
+order by [Successful Orders] desc
+```
+
+**4. How many of each type of pizza was delivered?**
+
+```sql
+select pizza_name,
+count(distinct co.order_id) as [Number of Pizza]
+from pizza_runner.vw_pizza_toppings_clean as pt
+inner join pizza_runner.vw_customer_orders_clean co
+on pt.pizza_id=co.pizza_id
+group by pizza_name
+```
 
 
 
-How many unique customer orders were made?
-How many successful orders were delivered by each runner?
-How many of each type of pizza was delivered?
 How many Vegetarian and Meatlovers were ordered by each customer?
 What was the maximum number of pizzas delivered in a single order?
 For each customer, how many delivered pizzas had at least 1 change and how many had no changes?

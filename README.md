@@ -285,10 +285,52 @@ MAX(Number_of_Pizza) AS [Max Number of Pizzas in a Single Order]
 FROM Pizza_count;
 ```
 
+**7. For each customer, how many delivered pizzas had at least 1 change and how many had no changes?**
 
+```sql
+select customer_id,
+count(
+case when exclusions is not null or extras is not null then 1 end )as at_least_one_change,
+count(
+case when exclusions is null and extras is null then 1 end ) as no_changes
+from
+pizza_runner.vw_customer_orders_clean as co
+inner join pizza_runner.vw_runner_orders_clean as ro
+on co.order_id=ro.order_id
+where cancellation is null
+group by customer_id
+```
 
+**8. How many pizzas were delivered that had both exclusions and extras?**
 
-For each customer, how many delivered pizzas had at least 1 change and how many had no changes?
-How many pizzas were delivered that had both exclusions and extras?
-What was the total volume of pizzas ordered for each hour of the day?
-What was the volume of orders for each day of the week?
+```sql
+select 
+count(pizza_id) as both_exclusions_extras
+from
+pizza_runner.vw_customer_orders_clean as co
+inner join pizza_runner.vw_runner_orders_clean as ro
+on co.order_id=ro.order_id
+where cancellation is null and exclusions is not null and extras is not null
+```
+
+**9. What was the total volume of pizzas ordered for each hour of the day?**
+
+```sql
+select datepart(HOUR, order_time) as Hours,
+count(*) as Number_of_Pizza
+from
+pizza_runner.vw_customer_orders_clean 
+group by datepart(HOUR, order_time)
+```
+
+**10. What was the volume of orders for each day of the week?**
+
+```sql
+select  datename(WEEKDAY, order_time) as Days,
+count(*) as Number_of_Pizza
+from
+pizza_runner.vw_customer_orders_clean 
+group by datename(weekday, order_time),
+datepart(weekday, order_time)
+order by datepart(weekday, order_time)
+```

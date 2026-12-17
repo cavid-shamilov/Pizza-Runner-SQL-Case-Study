@@ -334,3 +334,91 @@ group by datename(weekday, order_time),
 datepart(weekday, order_time)
 order by datepart(weekday, order_time)
 ```
+---
+
+**B. Runner and Customer Experience**
+
+**1. How many runners signed up for each 1 week period? (i.e. week starts 2021-01-01)**
+
+```sql
+select datediff(day, '2021-01-01', registration_date)/7+1 as Week_Number,
+count(*) as Number_of_Runners
+from pizza_runner.runners
+group by datediff(day, '2021-01-01', registration_date)/7
+```
+
+**2. What was the average time in minutes it took for each runner to arrive at the Pizza Runner HQ to pickup the order?**
+
+```sql
+select 
+runner_id,
+avg(datediff(minute, order_time, pickup_time)) as Average_Time
+from pizza_runner.vw_runner_orders_clean as ro
+inner join pizza_runner.vw_customer_orders_clean as co
+on ro.order_id=co.order_id
+where pickup_time is not null
+group by runner_id 
+```
+
+**3. Is there any relationship between the number of pizzas and how long the order takes to prepare?**
+
+```
+select
+co.order_id,
+count(*) as Number_of_Pizzas,
+datediff(
+minute,
+min(order_time),
+min(pickup_time)
+) as Order_to_Pickup_Minutes
+from pizza_runner.vw_runner_orders_clean as ro
+inner join pizza_runner.vw_customer_orders_clean as co
+on ro.order_id = co.order_id
+where pickup_time is not null
+and cancellation is null
+group by  co.order_id
+order by  co.order_id;
+```
+
+**4. What was the average distance travelled for each customer?**
+
+```sql
+select
+customer_id,
+cast(avg(distance) as decimal(10,2)) as average_distace
+from pizza_runner.vw_runner_orders_clean as ro
+inner join pizza_runner.vw_customer_orders_clean as co
+on ro.order_id = co.order_id
+where cancellation is null
+group by  customer_id
+```
+**5. What was the difference between the longest and shortest delivery times for all orders?**
+
+```sql
+select
+max(duration)-min(duration) as time_difference
+from pizza_runner.vw_runner_orders_clean as ro
+inner join pizza_runner.vw_customer_orders_clean as co
+on ro.order_id = co.order_id
+where cancellation is null
+```
+**6. What was the average speed for each runner for each delivery and do you notice any trend for these values?**
+
+```sql
+select runner_id,
+co.order_id,
+cast(distance/nullif(duration/60.0, 0) as decimal(10,2)) as speed_kmh
+from pizza_runner.vw_runner_orders_clean as ro
+inner join pizza_runner.vw_customer_orders_clean as co
+on ro.order_id = co.order_id
+where cancellation is null
+```
+
+**7. What is the successful delivery percentage for each runner?**
+
+```sql
+select runner_id,
+cast(sum(case when cancellation is  null then 1 else 0 end ) * 100.0 / count(*) as decimal(10,2))
+from pizza_runner.vw_runner_orders_clean 
+group by runner_id
+```

@@ -466,11 +466,94 @@ order by excluded_times desc;
 ```
 
 **4. Generate an order item for each record in the customers_orders table in the format of one of the following:**
-Meat Lovers 
-Meat Lovers - Exclude Beef
-Meat Lovers - Extra Bacon
-Meat Lovers - Exclude Cheese, Bacon - Extra Mushroom, Peppers
 
-5. Generate an alphabetically ordered comma separated ingredient list for each pizza order from the customer_orders table and add a 2x in front of any relevant ingredients
-For example: "Meat Lovers: 2xBacon, Beef, ... , Salami"
-6. What is the total quantity of each ingredient used in all delivered pizzas sorted by most frequent first?
+- Meat Lovers 
+- Meat Lovers - Exclude Beef
+- Meat Lovers - Extra Bacon
+- Meat Lovers - Exclude Cheese, Bacon - Extra Mushroom, Peppers
+
+```sql
+WITH exclusions AS
+(
+SELECT
+co.order_id,
+co.customer_id,
+co.pizza_id,
+STRING_AGG(pt.topping_name, ', ') AS excluded_toppings
+FROM pizza_runner.vw_customer_orders_clean AS co
+CROSS APPLY STRING_SPLIT(co.exclusions, ',') AS s
+INNER JOIN pizza_runner.pizza_toppings AS pt
+ON TRY_CONVERT(INT, TRIM(s.value)) = pt.topping_id
+GROUP BY
+co.order_id,
+co.customer_id,
+co.pizza_id,
+co.exclusions
+),
+extras AS
+(
+SELECT
+co.order_id,
+co.customer_id,
+co.pizza_id,
+STRING_AGG(pt.topping_name, ', ') AS extra_toppings
+FROM pizza_runner.vw_customer_orders_clean AS co
+CROSS APPLY STRING_SPLIT(co.extras, ',') AS s
+INNER JOIN pizza_runner.pizza_toppings AS pt
+ON TRY_CONVERT(INT, TRIM(s.value)) = pt.topping_id
+GROUP BY
+co.order_id,
+co.customer_id,
+co.pizza_id,
+co.extras
+)
+SELECT
+co.order_id,
+pn.pizza_name,
+CASE
+WHEN e.excluded_toppings IS NULL
+AND ex.extra_toppings IS NULL
+THEN pn.pizza_name
+
+ELSE CONCAT(
+pn.pizza_name,
+CASE
+WHEN e.excluded_toppings IS NOT NULL
+THEN CONCAT(' - Exclude ', e.excluded_toppings)
+ELSE ''
+END,
+CASE
+WHEN ex.extra_toppings IS NOT NULL
+THEN CONCAT(' - Extra ', ex.extra_toppings)
+ELSE ''
+END
+)
+END AS order_item
+FROM pizza_runner.vw_customer_orders_clean AS co
+INNER JOIN pizza_runner.pizza_names AS pn
+ON co.pizza_id = pn.pizza_id
+LEFT JOIN exclusions AS e
+ON co.order_id = e.order_id
+AND co.customer_id = e.customer_id
+AND co.pizza_id = e.pizza_id
+AND co.exclusions IS NOT NULL
+LEFT JOIN extras AS ex
+ON co.order_id = ex.order_id
+AND co.customer_id = ex.customer_id
+AND co.pizza_id = ex.pizza_id
+AND co.extras IS NOT NULL
+ORDER BY co.order_id;
+```
+
+**5. Generate an alphabetically ordered comma separated ingredient list for each pizza order from the customer_orders table and add a 2x in front of any relevant ingredients**
+- For example: "Meat Lovers: 2xBacon, Beef, ... , Salami"
+  
+```sql
+
+```
+
+**6. What is the total quantity of each ingredient used in all delivered pizzas sorted by most frequent first?**
+
+```sql
+
+```
